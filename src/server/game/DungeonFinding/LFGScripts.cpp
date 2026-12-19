@@ -152,8 +152,11 @@ namespace lfg
             player->RemoveAurasDueToSpell(LFG_SPELL_LUCK_OF_THE_DRAW);
 
             // Xinef: Destroy group if only one player is left
+            // A battleground or battlefield raid is not the dungeon group: the player may have joined it from
+            // inside the dungeon (e.g. accepting a Wintergrasp invite), with the dungeon group kept as the original
+            // group
             if (Group* group = player->GetGroup())
-                if (group->GetMembersCount() <= 1u)
+                if (!group->isBGGroup() && !group->isBFGroup() && group->GetMembersCount() <= 1u)
                 //npcbot
                 if (!player->GetSession()->PlayerLoading())
                 //end npcbot
@@ -273,9 +276,9 @@ namespace lfg
         if (Player* player = ObjectAccessor::FindConnectedPlayer(guid))
         {
             // xinef: fixed dungeon deserter
-            if (method != GROUP_REMOVEMETHOD_KICK_LFG && state != LFG_STATE_FINISHED_DUNGEON &&
-                    player->HasAura(LFG_SPELL_DUNGEON_COOLDOWN) && players >= LFG_GROUP_KICK_VOTES_NEEDED &&
-                    sWorld->getBoolConfig(CONFIG_LFG_CAST_DESERTER))
+            if (ShouldApplyDungeonDeserter(method == GROUP_REMOVEMETHOD_KICK_LFG,
+                    state == LFG_STATE_FINISHED_DUNGEON, player->HasAura(LFG_SPELL_DUNGEON_COOLDOWN), players,
+                    sWorld->getBoolConfig(CONFIG_LFG_CAST_DESERTER)))
             {
                 player->AddAura(LFG_SPELL_DUNGEON_DESERTER, player);
             }

@@ -313,7 +313,7 @@ void BattlegroundAV::HandleQuestComplete(uint32 questid, Player* player)
         case AV_QUEST_H_COMMANDER1:
             UpdateScore(teamId, 5);
             m_Team_QuestStatus[teamId][1]++;
-            RewardReputationToTeam(teamId, uint32(1 * _avReputationRate), teamId);
+            RewardReputationToTeam(teamId == TEAM_ALLIANCE ? 730 : 729, uint32(1 * _avReputationRate), teamId);
             if (m_Team_QuestStatus[teamId][1] == 30)
                 LOG_DEBUG("bg.battleground", "BG_AV Quest {} completed (need to implement some events here", questid);
             break;
@@ -321,7 +321,7 @@ void BattlegroundAV::HandleQuestComplete(uint32 questid, Player* player)
         case AV_QUEST_H_COMMANDER2:
             UpdateScore(teamId, 10);
             m_Team_QuestStatus[teamId][2]++;
-            RewardReputationToTeam(teamId, uint32(1 * _avReputationRate), teamId);
+            RewardReputationToTeam(teamId == TEAM_ALLIANCE ? 730 : 729, uint32(1 * _avReputationRate), teamId);
             if (m_Team_QuestStatus[teamId][2] == 60)
                 LOG_DEBUG("bg.battleground", "BG_AV Quest {} completed (need to implement some events here", questid);
             break;
@@ -329,7 +329,7 @@ void BattlegroundAV::HandleQuestComplete(uint32 questid, Player* player)
         case AV_QUEST_H_COMMANDER3:
             UpdateScore(teamId, 25);
             m_Team_QuestStatus[teamId][3]++;
-            RewardReputationToTeam(teamId, uint32(1 * _avReputationRate), teamId);
+            RewardReputationToTeam(teamId == TEAM_ALLIANCE ? 730 : 729, uint32(1 * _avReputationRate), teamId);
             if (m_Team_QuestStatus[teamId][3] == 120)
                 LOG_DEBUG("bg.battleground", "BG_AV Quest {} completed (need to implement some events here", questid);
             break;
@@ -650,7 +650,7 @@ void BattlegroundAV::EndBattleground(TeamId winnerTeamId)
     //calculate bonuskills for both teams:
     //first towers:
     uint8 kills[2] = {0, 0}; // 0 = Alliance 1 = Horde
-    uint8 rep[2] = {0, 0};   // 0 = Alliance 1 = Horde
+    uint32 rep[2] = {0, 0};  // 0 = Alliance 1 = Horde
 
     if (BattlegroundMgr::IsBGWeekend(GetBgTypeID(true)))
         kills[winnerTeamId] += 4;

@@ -317,7 +317,7 @@ void WorldSession::HandleGroupAcceptOpcode(WorldPacket& recvData)
         // This can happen if the leader is zoning. To be removed once delayed actions for zoning are implemented
         if (!leader || leader->IsSpectator())
         {
-            group->RemoveAllInvites();
+            group->RemoveAllInvites(true);
             return;
         }
 
@@ -383,9 +383,10 @@ void WorldSession::HandleGroupUninviteGuidOpcode(WorldPacket& recvData)
                 if (Aura* dungeonCooldownAura = kickTarget->GetAura(lfg::LFG_SPELL_DUNGEON_COOLDOWN))
                 {
                     int32 elapsedTime = dungeonCooldownAura->GetMaxDuration() - dungeonCooldownAura->GetDuration();
-                    if (static_cast<int32>(sWorld->getIntConfig(CONFIG_LFG_KICK_PREVENTION_TIMER)) > elapsedTime)
+                    uint32 preventionTime = sWorld->getIntConfig(CONFIG_LFG_KICK_PREVENTION_TIMER) * IN_MILLISECONDS;
+                    if (static_cast<int32>(preventionTime) > elapsedTime)
                     {
-                        SendPartyResult(PARTY_OP_UNINVITE, name, res, (sWorld->getIntConfig(CONFIG_LFG_KICK_PREVENTION_TIMER) - elapsedTime) / 1000);
+                        SendPartyResult(PARTY_OP_UNINVITE, name, res, (preventionTime - elapsedTime) / IN_MILLISECONDS);
                     }
                 }
             }
@@ -422,7 +423,7 @@ void WorldSession::HandleGroupUninviteGuidOpcode(WorldPacket& recvData)
 
     if (Player* player = grp->GetInvited(guid))
     {
-        player->UninviteFromGroup();
+        player->UninviteFromGroup(true);
         return;
     }
 
@@ -467,7 +468,7 @@ void WorldSession::HandleGroupUninviteOpcode(WorldPacket& recvData)
 
     if (Player* player = grp->GetInvited(membername))
     {
-        player->UninviteFromGroup();
+        player->UninviteFromGroup(true);
         return;
     }
 
@@ -561,6 +562,9 @@ void WorldSession::HandleLootRoll(WorldPacket& recvData)
     recvData >> itemSlot;
     recvData >> rollType;              // 0: pass, 1: need, 2: greed
 
+    if (rollType >= MAX_ROLL_TYPE)
+        return;
+
     Group* group = GetPlayer()->GetGroup();
     if (!group)
         return;
@@ -571,7 +575,8 @@ void WorldSession::HandleLootRoll(WorldPacket& recvData)
         rollType = ROLL_PASS;
     }
 
-    group->CountRollVote(GetPlayer()->GetGUID(), guid, rollType);
+    if (!group->CountRollVote(GetPlayer()->GetGUID(), guid, rollType))
+        return;
 
     switch (rollType)
     {
@@ -917,7 +922,7 @@ void WorldSession::BuildPartyMemberStatsChangedPacket(Player* player, WorldPacke
             {
                 AuraApplication const* aurApp = player->GetVisibleAura(i);
                 *data << uint32(aurApp ? aurApp->GetBase()->GetId() : 0);
-                *data << uint8(1);
+                *data << uint8(aurApp ? aurApp->GetFlags() : 0);
             }
         }
     }

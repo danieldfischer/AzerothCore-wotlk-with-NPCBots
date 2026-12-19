@@ -27,7 +27,7 @@
 #include "GameObjectModel.h"
 #include "GridDefines.h"
 #include "GridRefMgr.h"
-#include "Timer.h"
+#include "GridTerrainData.h"
 #include "MapCollisionData.h"
 #include "MapGridManager.h"
 #include "MapRefMgr.h"
@@ -38,7 +38,7 @@
 #include "SharedDefines.h"
 #include "SpawnData.h"
 #include "Timer.h"
-#include "GridTerrainData.h"
+#include <array>
 #include <bitset>
 #include <list>
 #include <memory>
@@ -69,6 +69,7 @@ class MotionTransport;
 class PathGenerator;
 class WorldSession;
 class SpawnedPoolData;
+class Vehicle;
 
 enum WeatherState : uint32;
 
@@ -342,7 +343,8 @@ public:
 
     void UpdateIteratorBack(Player* player);
 
-    TempSummon* SummonCreature(uint32 entry, Position const& pos, SummonPropertiesEntry const* properties = nullptr, uint32 duration = 0, WorldObject* summoner = nullptr, uint32 spellId = 0, uint32 vehId = 0, bool visibleBySummonerOnly = false);
+    // boardOn/boardSeat seat the summon before it enters the map, so its create block carries the seat.
+    TempSummon* SummonCreature(uint32 entry, Position const& pos, SummonPropertiesEntry const* properties = nullptr, uint32 duration = 0, WorldObject* summoner = nullptr, uint32 spellId = 0, uint32 vehId = 0, bool visibleBySummonerOnly = false, Vehicle* boardOn = nullptr, int8 boardSeat = -1);
     GameObject* SummonGameObject(uint32 entry, float x, float y, float z, float ang, float rotation0, float rotation1, float rotation2, float rotation3, uint32 respawnTime, bool checkTransport = true);
     GameObject* SummonGameObject(uint32 entry, Position const& pos, float rotation0 = 0.0f, float rotation1 = 0.0f, float rotation2 = 0.0f, float rotation3 = 0.0f, uint32 respawnTime = 100, bool checkTransport = true);
     void SummonCreatureGroup(uint8 group, std::list<TempSummon*>* list = nullptr);
@@ -449,6 +451,10 @@ public:
     bool SpawnGroupSpawn(uint32 groupId, bool ignoreRespawn = false, bool force = false);
     bool SpawnGroupDespawn(uint32 groupId, bool deleteRespawnTimes = false);
     [[nodiscard]] bool IsSpawnGroupActive(uint32 groupId) const;
+    [[nodiscard]] uint32 ChooseSpawnEntry(SpawnData const* data, ObjectGuid::LowType spawnId);
+    void RerollSpawnEntry(SpawnData const* data, ObjectGuid::LowType spawnId);
+    void ForgetSpawnEntry(SpawnObjectType type, ObjectGuid::LowType spawnId);
+    void ForgetSpawnEntries();
     void ProcessRespawns();
     void ProcessCreatureRespawn(ObjectGuid::LowType spawnId);
     void ProcessGameObjectRespawn(ObjectGuid::LowType spawnId);
@@ -675,6 +681,11 @@ private:
     std::unique_ptr<SpawnedPoolData> _poolData;
 
     std::unordered_set<uint32> _toggledSpawnGroupIds;
+
+    void RollSpawnGroup(uint32 groupId, SpawnObjectType type, SpawnGroupRollData const& roll,
+        ObjectGuid::LowType spawningId);
+    // spawnId -> rolled entry, kept until the spawn respawns; 0 = stays down
+    std::array<std::unordered_map<ObjectGuid::LowType, uint32>, SPAWN_TYPE_MAX> _chosenSpawnEntries;
     uint32 _respawnCheckTimer{0};
 
     std::unordered_map<uint32, uint32> _zonePlayerCountMap;
